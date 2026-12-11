@@ -107,8 +107,14 @@ bool matrix_scan_custom(matrix_row_t current_matrix[]) {
 
     if (!right_connected) {
         // Expander is gone: clear right-half bits (cols 6-11) so no keys stick.
+        // Report the change so debounce pushes the cleared state to the host;
+        // otherwise a key held at disconnect would stick until the next press.
         for (uint8_t r = 0; r < MATRIX_ROWS; r++) {
+            matrix_row_t before = current_matrix[r];
             current_matrix[r] &= (MATRIX_ROW_SHIFTER << MATRIX_COLS_PER_SIDE) - 1;
+            if (current_matrix[r] != before) {
+                changed = true;
+            }
         }
 
         if (timer_elapsed32(right_retry_at) > RIGHT_HALF_RETRY_MS) {
